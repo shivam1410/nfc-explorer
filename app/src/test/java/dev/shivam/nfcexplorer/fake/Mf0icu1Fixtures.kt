@@ -112,6 +112,32 @@ object Mf0icu1Fixtures {
         ),
     )
 
+    /**
+     * The real hotel card this app was built to investigate, byte for byte.
+     *
+     * Captured from hardware on 2026-07-30. Worth having as a fixture
+     * because it is the combination that actually turns up in the wild and that synthetic cases
+     * miss: **completely unlocked** (`LOCK0 = LOCK1 = 0x00`) yet carrying a personalised payload,
+     * with a dirty OTP page that is not an NDEF capability container.
+     *
+     * The UID here is genuinely on the tag; it is a serial number, not a secret — it is broadcast
+     * unencrypted to any reader in range before authentication of any kind.
+     */
+    fun unlockedHotelCard(): ByteArray = image(
+        uid = bytes(0x04, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66),
+        lock0 = 0x00,
+        lock1 = 0x00,
+        otp = bytes(0x12, 0x34, 0x56, 0x78),
+        userData = bytes(
+            0x01, 0x23, 0x45, 0x67,
+            0x89, 0xAB, 0xCD, 0xEF,
+            0x10, 0x32, 0x54, 0x76,
+            0x98, 0xBA, 0xDC, 0xFE,
+            0x11, 0x22, 0x33, 0x44,
+            0x55, 0x66, 0x77, 0x88,
+        ),
+    )
+
     /** Printable ASCII in the user area, for renderer tests. */
     fun withAsciiPayload(text: String): ByteArray =
         image(userData = text.toByteArray(Charsets.US_ASCII))
