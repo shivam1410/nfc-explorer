@@ -153,3 +153,13 @@ suite could not see**. Look at the screens.
 - [docs/nfc-primer.md](docs/nfc-primer.md) — pages, OTP, lock bits explained
 - [docs/mf0icu1-reference.md](docs/mf0icu1-reference.md) — authoritative chip tables for the decoders
 - [docs/adr/0001-fakeable-tag-transport.md](docs/adr/0001-fakeable-tag-transport.md) — the transport seam
+
+## Licence
+
+[MIT](LICENSE). Do what you like with it; there is no warranty.
+
+One thing worth saying plainly, given what this app does: it writes to NFC tags, and some of those
+writes are physically irreversible. OTP bits and lock bits can be set but never cleared, so a mistake
+here is not undone by reinstalling. The write path guards against that and explains itself before
+acting — see [Write safety](#️-write-safety) — but the licence's "as is, without warranty" applies to
+your tags as much as to the code.
