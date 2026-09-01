@@ -14,3 +14,5 @@ local.properties
 *.keystore
 !debug.keystore
 
+# Release artefacts: the APK handed to a GitHub release, built fresh each time.
+/dist/
