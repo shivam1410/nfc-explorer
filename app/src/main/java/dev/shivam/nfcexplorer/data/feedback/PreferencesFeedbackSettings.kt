@@ -52,6 +52,14 @@ class PreferencesFeedbackSettings @Inject constructor(
         prefs.edit().putBoolean(KEY_TOASTS, enabled).apply()
     }
 
+    override fun beepRestoreLevel(): Int? = prefs.getInt(KEY_BEEP_RESTORE, ABSENT).takeIf { it >= 0 }
+
+    override fun setBeepRestoreLevel(level: Int?) {
+        prefs.edit().apply {
+            if (level == null) remove(KEY_BEEP_RESTORE) else putInt(KEY_BEEP_RESTORE, level)
+        }.apply()
+    }
+
     /**
      * Silent removes the key rather than storing an empty string.
      *
@@ -70,5 +78,9 @@ class PreferencesFeedbackSettings @Inject constructor(
         const val KEY_FAILED_TONE = "failedTone"
         const val KEY_VOLUME = "volumePercent"
         const val KEY_TOASTS = "toastsEnabled"
+        const val KEY_BEEP_RESTORE = "beepRestoreLevel"
+
+        /** A level is never negative, so -1 cannot collide with a real one. */
+        const val ABSENT = -1
     }
 }

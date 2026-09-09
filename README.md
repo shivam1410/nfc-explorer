@@ -9,7 +9,7 @@ refuse to read it?* — and generalised from there.
 
 ## Status
 
-**v0.20.0** — Phase 1 MVP complete. **591 unit tests, 0 failures.** Detekt green.
+**v0.21.0** — Phase 1 MVP complete. **604 unit tests, 0 failures.** Detekt green.
 
 | Feature | State |
 |---|---|
@@ -23,6 +23,7 @@ refuse to read it?* — and generalised from there.
 | Tag actions: launch, link, intent, media | done |
 | Sleep Cycle start/stop toggle on one tag | done, verified on device |
 | Tap feedback: chosen tone, volume, toast naming the action and UID | done |
+| Silence Android's own NFC beep (DTMF stream), with undo | done, unverified on hardware |
 | MIFARE Classic, DESFire, NTAG21x, IsoDep | not started |
 | NDEF decode, raw transceive console, hex editor | not started |
 
@@ -48,7 +49,7 @@ takes your assignments with it. Sync to Drive first if that ever comes up.
 
 ```bash
 ./gradlew :app:assembleDebug        # build
-./gradlew :app:testDebugUnitTest    # 591 unit tests, no device needed
+./gradlew :app:testDebugUnitTest    # 604 unit tests, no device needed
 ./gradlew :app:installDebug         # install on a connected device
 ```
 
@@ -75,22 +76,27 @@ NAK. A permissive stub would let tests pass while real hardware failed; that is 
 seam exists to prevent. Full reasoning in
 [ADR 0001](docs/adr/0001-fakeable-tag-transport.md).
 
-## The tap beep is not this app's
+## The tap beep, and the volume it actually lives on
 
-A second thing worth stating plainly, because it is the first question anyone asks: **the loud beep
-when you tap a tag is played by Android, and this app cannot silence it.**
+The loud beep when you tap a tag is played by the platform's `NfcService` as it hands the tag over —
+before this app's process exists, so there is nothing in the app to intercept.
+`FLAG_READER_NO_PLATFORM_SOUNDS` suppresses it only in foreground reader mode, which is why scanning
+*inside* the app is silent and tapping a trigger with the app closed is not.
 
-The platform's `NfcService` plays it when it dispatches the tag — before this app's process exists,
-so there is nothing here to intercept. `FLAG_READER_NO_PLATFORM_SOUNDS` suppresses it only in
-foreground reader mode, which is exactly why scanning *inside* the app is silent and tapping a
-trigger with the app closed is not. The beep follows the device's **notification volume**, and
-turning that down is the only lever — a system-wide one, not ours.
+What matters is **which volume it rides, and it is not the one you would guess**. The sound is played
+with `USAGE_ASSISTANCE_SONIFICATION`, which the framework maps to `STREAM_DTMF` — the dialpad-tone
+volume. Not notification volume. This README asserted notification volume for one release, and
+turning notifications down has never done anything to it.
 
-What Settings → Tap feedback controls is this app's own response on top of that: a notification tone
-of your choosing for a tap that ran an action and another for one that failed, a volume for them,
-and a toast naming the action and the tag's UID. Both tones default to Silent, on the grounds that
-the complaint this answers is "a tap is too loud" and a second sound by default would make it worse.
-An unassigned tag stays completely silent, as it always has.
+DTMF *is* reachable from an app: `AudioManager.setStreamVolume(STREAM_DTMF, 0, 0)`, behind the normal
+`MODIFY_AUDIO_SETTINGS` permission. Settings → Tap feedback offers exactly that, and can put the
+level back.
+
+One caveat the code handles rather than assumes. `dumpsys audio` reports
+`STREAM_DTMF (aliased to: STREAM_RING)`. If a device couples them, muting the beep would silence
+incoming calls — so the ringer is read either side of the change and restored if it moved, and the
+attempt is reported as refused. That is correct whichever way a given OEM wires the alias, which
+matters because it could not be established off-device.
 
 ## ⚠️ Write safety
 

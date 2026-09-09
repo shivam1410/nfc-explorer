@@ -40,6 +40,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.shivam.nfcexplorer.R
 import dev.shivam.nfcexplorer.domain.export.ExportFormat
+import dev.shivam.nfcexplorer.domain.feedback.BeepState
+import dev.shivam.nfcexplorer.domain.feedback.BeepVerdict
 import dev.shivam.nfcexplorer.ui.log.ExportResult
 import dev.shivam.nfcexplorer.domain.update.AppRelease
 import dev.shivam.nfcexplorer.domain.update.InstallStatus
@@ -79,6 +81,9 @@ fun SettingsScreen(
     onToastsChange: (Boolean) -> Unit,
     onPreviewRan: (String) -> Unit,
     onPreviewFailed: (String) -> Unit,
+    onSilenceBeep: () -> Unit,
+    onRestoreBeep: () -> Unit,
+    onDismissBeepVerdict: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -113,6 +118,9 @@ fun SettingsScreen(
             onToastsChange = onToastsChange,
             onPreviewRan = onPreviewRan,
             onPreviewFailed = onPreviewFailed,
+            onSilenceBeep = onSilenceBeep,
+            onRestoreBeep = onRestoreBeep,
+            onDismissBeepVerdict = onDismissBeepVerdict,
         )
 
         // Only when there is something to restore, and the card is the control: a section that
@@ -451,6 +459,9 @@ private fun TapFeedbackSection(
     onToastsChange: (Boolean) -> Unit,
     onPreviewRan: (String) -> Unit,
     onPreviewFailed: (String) -> Unit,
+    onSilenceBeep: () -> Unit,
+    onRestoreBeep: () -> Unit,
+    onDismissBeepVerdict: () -> Unit,
 ) {
     val previewLabel = stringResource(R.string.settings_feedback_preview_label)
 
@@ -459,6 +470,15 @@ private fun TapFeedbackSection(
         subtitle = stringResource(R.string.settings_feedback_subtitle),
         collapsible = false,
     ) {
+        // First, because it is the loudest thing about a tap and the only part of it that belongs
+        // to the operating system rather than to this app.
+        PlatformBeepRow(
+            beep = state.beep,
+            verdict = state.beepVerdict,
+            onSilence = onSilenceBeep,
+            onRestore = onRestoreBeep,
+            onDismiss = onDismissBeepVerdict,
+        )
         ToneRow(
             labelRes = R.string.settings_feedback_ran,
             tone = state.ranTone,
@@ -645,4 +665,106 @@ private fun resolveToneTitle(context: android.content.Context, tone: String): St
     }.getOrDefault(false)
     if (!opens) return null
     return runCatching { RingtoneManager.getRingtone(context, uri)?.getTitle(context) }.getOrNull()
+}
+
+/**
+ * Android's own NFC beep, and an offer to quiet it.
+ *
+ * The one control in this app that reaches outside it: silencing the beep sets a **system** volume,
+ * not an app preference. So it says exactly what it will change, it is never automatic, and it can
+ * be put back to the level it found.
+ *
+ * Nothing is drawn for [BeepState.Unavailable]. That is also the state before the audio service has
+ * been asked, and a button offering to mute something unverified would be a promise this app has
+ * already broken once on this subject.
+ */
+@Composable
+private fun PlatformBeepRow(
+    beep: BeepState,
+    verdict: BeepVerdict?,
+    onSilence: () -> Unit,
+    onRestore: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    if (beep is BeepState.Unavailable) return
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.settings_beep_label),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                text = beepStatus(beep),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        when {
+            beep is BeepState.Audible -> TextButton(onClick = onSilence) {
+                Text(stringResource(R.string.settings_beep_silence))
+            }
+            // Undo only when this app is the one that muted it. A phone the user keeps on silent
+            // themselves has no level worth restoring, and offering one would invent a number.
+            beep is BeepState.Silenced && beep.restoreLevel != null ->
+                TextButton(onClick = onRestore) {
+                    Text(stringResource(R.string.settings_beep_restore))
+                }
+        }
+    }
+
+    Text(
+        text = stringResource(R.string.settings_beep_explain),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
+    val refusal = beepRefusalRes(verdict)
+    if (refusal != null) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = stringResource(refusal),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.settings_beep_dismiss))
+            }
+        }
+    }
+}
+
+@Composable
+private fun beepStatus(beep: BeepState): String = when (beep) {
+    is BeepState.Audible -> stringResource(R.string.settings_beep_audible, beep.level, beep.max)
+    is BeepState.Silenced -> stringResource(
+        if (beep.restoreLevel != null) {
+            R.string.settings_beep_silenced
+        } else {
+            R.string.settings_beep_silenced_elsewhere
+        },
+    )
+    BeepState.Unavailable -> ""
+}
+
+/**
+ * The message for a mute attempt that did not work, or null when there is nothing to report.
+ *
+ * A successful mute says nothing here: the status line above already changed, which is the feedback.
+ */
+@androidx.annotation.StringRes
+private fun beepRefusalRes(verdict: BeepVerdict?): Int? = when (verdict) {
+    null, BeepVerdict.Silenced -> null
+    BeepVerdict.RingerCoupled -> R.string.settings_beep_coupled
+    BeepVerdict.Ineffective -> R.string.settings_beep_ineffective
+    BeepVerdict.Denied -> R.string.settings_beep_denied
 }

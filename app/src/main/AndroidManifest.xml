@@ -7,6 +7,15 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!--
+      Lets the app mute the DTMF stream, which is the one the platform's NFC discovery sound plays
+      on. That beep is played by NfcService before this app is started, so there is nothing to
+      intercept: turning the stream down is the only lever an app has, and it is the same one the
+      Tasker recipe for this uses. A normal permission, so no runtime prompt, and it grants nothing
+      beyond volume control. Muting is never automatic; see the Tap feedback settings section.
+    -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+    <!--
       Lets the app hand a downloaded APK to the system installer. It does not install anything by
       itself: Android always shows its own confirmation screen, and the user must additionally have
       allowed this app to install unknown apps.

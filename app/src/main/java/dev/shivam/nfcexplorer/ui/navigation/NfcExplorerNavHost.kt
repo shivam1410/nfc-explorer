@@ -289,6 +289,9 @@ fun NfcExplorerNavHost(
                     onToastsChange = settingsViewModel::onToastsChange,
                     onPreviewRan = settingsViewModel::onPreviewRan,
                     onPreviewFailed = settingsViewModel::onPreviewFailed,
+                    onSilenceBeep = settingsViewModel::onSilenceBeep,
+                    onRestoreBeep = settingsViewModel::onRestoreBeep,
+                    onDismissBeepVerdict = settingsViewModel::onDismissBeepVerdict,
                 )
             }
             composable(Destination.ACTIONS.route) {

@@ -32,4 +32,16 @@ interface FeedbackSettings {
     fun toastsEnabled(): Boolean
 
     fun setToastsEnabled(enabled: Boolean)
+
+    /**
+     * The DTMF level to put back when un-silencing the platform beep, or null if this app did not
+     * silence it.
+     *
+     * Stored rather than inferred, because there is nothing to infer it from: once DTMF is at zero,
+     * the level it used to be at is gone, and guessing the maximum would hand the user a louder
+     * phone than they started with.
+     */
+    fun beepRestoreLevel(): Int?
+
+    fun setBeepRestoreLevel(level: Int?)
 }

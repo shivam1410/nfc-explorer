@@ -31,8 +31,8 @@ android {
         applicationId = "dev.shivam.nfcexplorer"
         minSdk = 26
         targetSdk = 36
-        versionCode = 45
-        versionName = "0.20.0"
+        versionCode = 46
+        versionName = "0.21.0"
     }
 
     buildTypes {

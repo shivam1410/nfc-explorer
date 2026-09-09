@@ -289,7 +289,18 @@
 
     <!-- Tap feedback -->
     <string name="settings_feedback_title">Tap feedback</string>
-    <string name="settings_feedback_subtitle">What this app does when you tap a tag that has an action. Android plays its own discovery beep first, before this app is even started — that one follows your notification volume and cannot be switched off from here.</string>
+    <string name="settings_feedback_subtitle">What happens when you tap a tag that has an action. Android plays its own beep first, before this app is even started — that one rides the system DTMF volume, not notification volume, which is why turning your notifications down never helped.</string>
+    <string name="settings_beep_label">Android\'s own tap beep</string>
+    <string name="settings_beep_audible">Will sound — DTMF volume %1$d of %2$d</string>
+    <string name="settings_beep_silence">Silence it</string>
+    <string name="settings_beep_silenced">Silenced by this app</string>
+    <string name="settings_beep_silenced_elsewhere">Already silent on this phone</string>
+    <string name="settings_beep_restore">Undo</string>
+    <string name="settings_beep_explain">Silencing it sets the system DTMF volume to zero. Dialpad tones go quiet too. Your ringer, media and notification volumes are not touched — and if this phone turns out to link them, the change is undone rather than left in place.</string>
+    <string name="settings_beep_coupled">This phone ties that volume to your ringer, so your ringer went quiet too. It has been put back — the beep cannot be silenced separately here.</string>
+    <string name="settings_beep_ineffective">This phone will not let an app change that volume.</string>
+    <string name="settings_beep_denied">Android refused. On this phone, muting that volume needs Do Not Disturb access.</string>
+    <string name="settings_beep_dismiss">Dismiss</string>
     <string name="settings_feedback_ran">Sound when an action runs</string>
     <string name="settings_feedback_failed">Sound when a tap fails</string>
     <string name="settings_feedback_silent">Silent</string>

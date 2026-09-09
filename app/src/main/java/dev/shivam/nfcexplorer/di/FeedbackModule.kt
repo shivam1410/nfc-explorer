@@ -5,7 +5,9 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.shivam.nfcexplorer.data.feedback.AndroidFeedbackAnnouncer
+import dev.shivam.nfcexplorer.data.feedback.AudioPlatformBeep
 import dev.shivam.nfcexplorer.data.feedback.PreferencesFeedbackSettings
+import dev.shivam.nfcexplorer.domain.feedback.BeepControl
 import dev.shivam.nfcexplorer.domain.feedback.FeedbackAnnouncer
 import dev.shivam.nfcexplorer.domain.feedback.FeedbackSettings
 import javax.inject.Singleton
@@ -28,4 +30,8 @@ abstract class FeedbackModule {
     @Binds
     @Singleton
     abstract fun bindFeedbackAnnouncer(impl: AndroidFeedbackAnnouncer): FeedbackAnnouncer
+
+    @Binds
+    @Singleton
+    abstract fun bindBeepControl(impl: AudioPlatformBeep): BeepControl
 }
