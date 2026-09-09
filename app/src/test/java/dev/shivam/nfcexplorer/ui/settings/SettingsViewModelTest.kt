@@ -9,9 +9,6 @@ import dev.shivam.nfcexplorer.domain.action.ActionPerformer
 import dev.shivam.nfcexplorer.domain.action.SystemGrantState
 import dev.shivam.nfcexplorer.domain.action.SystemGrants
 import dev.shivam.nfcexplorer.domain.action.TagActionRepository
-import dev.shivam.nfcexplorer.domain.feedback.BeepControl
-import dev.shivam.nfcexplorer.domain.feedback.BeepState
-import dev.shivam.nfcexplorer.domain.feedback.BeepVerdict
 import dev.shivam.nfcexplorer.domain.feedback.FeedbackAnnouncer
 import dev.shivam.nfcexplorer.domain.feedback.FeedbackSettings
 import dev.shivam.nfcexplorer.domain.feedback.FeedbackVolume
@@ -139,9 +136,6 @@ class SettingsViewModelTest {
         override fun setVolumePercent(percent: Int) { volume = FeedbackVolume.clamp(percent) }
         override fun toastsEnabled(): Boolean = toasts
         override fun setToastsEnabled(enabled: Boolean) { toasts = enabled }
-        var beepRestore: Int? = null
-        override fun beepRestoreLevel(): Int? = beepRestore
-        override fun setBeepRestoreLevel(level: Int?) { beepRestore = level }
     }
 
     private val feedback = FakeFeedbackSettings()
@@ -153,27 +147,6 @@ class SettingsViewModelTest {
     }
 
     private val announcer = RecordingAnnouncer()
-
-    /** A DTMF stream with no AudioManager behind it. [verdict] is what a mute attempt will report. */
-    private class FakeBeepControl(
-        var current: BeepState = BeepState.Audible(level = 11, max = 15),
-        var verdict: BeepVerdict = BeepVerdict.Silenced,
-    ) : BeepControl {
-        var silenceCalls = 0
-        var restoreCalls = 0
-        override fun state(): BeepState = current
-        override fun silence(): BeepVerdict {
-            silenceCalls++
-            if (verdict == BeepVerdict.Silenced) current = BeepState.Silenced(restoreLevel = 11)
-            return verdict
-        }
-        override fun restore() {
-            restoreCalls++
-            current = BeepState.Audible(level = 11, max = 15)
-        }
-    }
-
-    private val beepControl = FakeBeepControl()
 
     /** Answers as Toggl would, without a network. */
     private class FakeToggl(
@@ -206,7 +179,6 @@ class SettingsViewModelTest {
         syncState = syncState,
         feedback = feedback,
         announcer = announcer,
-        beepControl = beepControl,
     )
 
     // --- Permissions ---
@@ -673,80 +645,4 @@ class SettingsViewModelTest {
                 "both previews should show the same specimen uid",
             )
         }
-
-    // --- Android's own NFC beep ---
-
-    @Test
-    fun `the platform beep state is read up front and again on resume`() = runTest {
-        val model = viewModel()
-        advanceUntilIdle()
-        assertEquals(BeepState.Audible(level = 11, max = 15), model.state.value.beep)
-
-        beepControl.current = BeepState.Silenced(restoreLevel = 11)
-        model.refreshGrants()
-
-        assertEquals(BeepState.Silenced(restoreLevel = 11), model.state.value.beep)
-    }
-
-    @Test
-    fun `silencing the beep reports success and reflects the new state`() = runTest {
-        val model = viewModel()
-
-        model.onSilenceBeep()
-
-        assertEquals(1, beepControl.silenceCalls)
-        assertEquals(BeepVerdict.Silenced, model.state.value.beepVerdict)
-        assertEquals(BeepState.Silenced(restoreLevel = 11), model.state.value.beep)
-    }
-
-    @Test
-    fun `a device that drags the ringer down is reported, not treated as done`() = runTest {
-        // The case that cannot be tested off-device: STREAM_DTMF is aliased to STREAM_RING, and if
-        // this phone couples them the adapter undoes the change. The user has to be told, or a
-        // button that quietly did nothing is indistinguishable from a broken one.
-        beepControl.verdict = BeepVerdict.RingerCoupled
-        val model = viewModel()
-
-        model.onSilenceBeep()
-
-        assertEquals(BeepVerdict.RingerCoupled, model.state.value.beepVerdict)
-        assertEquals(
-            BeepState.Audible(level = 11, max = 15),
-            model.state.value.beep,
-            "the mute was undone, so the beep is still audible",
-        )
-    }
-
-    @Test
-    fun `a platform that refuses the change is reported as denied`() = runTest {
-        beepControl.verdict = BeepVerdict.Denied
-        val model = viewModel()
-
-        model.onSilenceBeep()
-
-        assertEquals(BeepVerdict.Denied, model.state.value.beepVerdict)
-    }
-
-    @Test
-    fun `restoring puts the level back and clears the last result`() = runTest {
-        val model = viewModel()
-        model.onSilenceBeep()
-
-        model.onRestoreBeep()
-
-        assertEquals(1, beepControl.restoreCalls)
-        assertEquals(null, model.state.value.beepVerdict)
-        assertEquals(BeepState.Audible(level = 11, max = 15), model.state.value.beep)
-    }
-
-    @Test
-    fun `a refusal can be dismissed so it does not reappear on the next visit`() = runTest {
-        beepControl.verdict = BeepVerdict.Ineffective
-        val model = viewModel()
-        model.onSilenceBeep()
-
-        model.onDismissBeepVerdict()
-
-        assertEquals(null, model.state.value.beepVerdict)
-    }
 }

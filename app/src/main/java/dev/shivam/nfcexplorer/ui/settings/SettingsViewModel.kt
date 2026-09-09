@@ -12,9 +12,6 @@ import dev.shivam.nfcexplorer.domain.action.TagAssignment
 import dev.shivam.nfcexplorer.domain.model.ByteBlock
 import dev.shivam.nfcexplorer.domain.action.SystemSettings
 import dev.shivam.nfcexplorer.domain.action.TagAction
-import dev.shivam.nfcexplorer.domain.feedback.BeepControl
-import dev.shivam.nfcexplorer.domain.feedback.BeepState
-import dev.shivam.nfcexplorer.domain.feedback.BeepVerdict
 import dev.shivam.nfcexplorer.domain.feedback.FeedbackAnnouncer
 import dev.shivam.nfcexplorer.domain.feedback.FeedbackSettings
 import dev.shivam.nfcexplorer.domain.feedback.FeedbackVolume
@@ -113,21 +110,6 @@ data class SettingsUiState(
     /** 0..100, applied to whichever tone plays. Android's own discovery beep is beyond its reach. */
     val volumePercent: Int = FeedbackVolume.DEFAULT_PERCENT,
     val toastsEnabled: Boolean = true,
-    /**
-     * Whether Android's own NFC discovery beep will sound, and whether this app muted it.
-     *
-     * Defaults to [BeepState.Unavailable] rather than to a guess: until the audio service has been
-     * asked, offering the user a mute button would be promising something unverified.
-     */
-    val beep: BeepState = BeepState.Unavailable,
-    /**
-     * The result of the last mute attempt, or null if none has been made this session.
-     *
-     * Kept out of [beep] because it is an event, not a state. A refusal has to be readable on screen
-     * — silently leaving the button unchanged would be indistinguishable from a dead button — but it
-     * must not survive a return to the screen as though it had just happened again.
-     */
-    val beepVerdict: BeepVerdict? = null,
 )
 
 /**
@@ -151,7 +133,6 @@ class SettingsViewModel @Inject constructor(
     private val syncState: SyncState,
     private val feedback: FeedbackSettings,
     private val announcer: FeedbackAnnouncer,
-    private val beepControl: BeepControl,
     installedVersion: InstalledVersion,
 ) : ViewModel() {
 
@@ -167,35 +148,6 @@ class SettingsViewModel @Inject constructor(
         refreshGrants()
         refreshTogglToken()
         refreshFeedback()
-        refreshBeep()
-    }
-
-    /** Re-read on every resume: the DTMF volume is a system setting anyone can change elsewhere. */
-    private fun refreshBeep() {
-        backing.update { it.copy(beep = beepControl.state()) }
-    }
-
-    /**
-     * Asks the platform to quiet its own NFC beep, and reports honestly if it will not.
-     *
-     * Never automatic and never on app start. This changes a **system-wide** volume rather than an
-     * app setting, and a feature that reached outside its own app without being asked would be the
-     * wrong shape however useful it is.
-     */
-    fun onSilenceBeep() {
-        val verdict = beepControl.silence()
-        backing.update { it.copy(beepVerdict = verdict, beep = beepControl.state()) }
-    }
-
-    /** Puts the DTMF volume back to whatever it was before this app muted it. */
-    fun onRestoreBeep() {
-        beepControl.restore()
-        backing.update { it.copy(beepVerdict = null, beep = beepControl.state()) }
-    }
-
-    /** Dismisses the last mute result, so a refusal does not reappear on every visit. */
-    fun onDismissBeepVerdict() {
-        backing.update { it.copy(beepVerdict = null) }
     }
 
     /** Reads the four tap-feedback preferences into state. Cheap, synchronous, no I/O worth naming. */
@@ -337,7 +289,6 @@ class SettingsViewModel @Inject constructor(
     /** Re-read on every resume: both grants are made outside the app and revocable at any time. */
     fun refreshGrants() {
         backing.update { it.copy(grants = grants.current()) }
-        refreshBeep()
         // Re-read on resume too: another device syncing does not change this, but returning from a
         // consent screen mid-sync does.
         refreshLastSynced()
