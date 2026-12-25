@@ -48,7 +48,7 @@ class WritePagesUseCaseTest {
 
     @Test
     fun `a wipe zeroes the requested run and nothing else`() {
-        // The real card: unlocked, but carrying a payload. hotelCardLike() would be wrong here --
+        // An issued card: unlocked, but carrying a payload. hotelCardLike() would be wrong here --
         // its lock bytes are set, which cannot coexist with the unlocked analysis passed below.
         val source = transport(Mf0icu1Fixtures.unlockedHotelCard())
         val before3 = source.page(3).toHex()
