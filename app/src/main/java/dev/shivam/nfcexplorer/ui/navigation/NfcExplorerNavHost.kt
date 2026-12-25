@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,7 +41,6 @@ import dev.shivam.nfcexplorer.ui.scan.ScanScreen
 import dev.shivam.nfcexplorer.ui.scan.ScanUiState
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.ui.platform.LocalContext
 import dev.shivam.nfcexplorer.ui.actions.TagEditorScreen
 import dev.shivam.nfcexplorer.ui.actions.TagActionsScreen
 import dev.shivam.nfcexplorer.ui.discovery.DiscoveryScreen
@@ -106,7 +106,7 @@ fun NfcExplorerNavHost(
 
     // Activity-scoped rather than per-route: the list and the editor are two routes over one piece
     // of state, and a route-scoped view model would drop the draft on the way between them.
-    val actionsOwner = LocalContext.current as ComponentActivity
+    val actionsOwner = LocalActivity.current as ComponentActivity
     val actionsViewModel: TagActionsViewModel = hiltViewModel(actionsOwner)
     val actionsState by actionsViewModel.state.collectAsStateWithLifecycle()
 
